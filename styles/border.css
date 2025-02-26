@@ -2,7 +2,7 @@
 	max-width: 900px;
 	max-height: 600px;
 	width: 90%;
-    padding-bottom: 200px;
+	padding-bottom: 200px;
 }
 
 .home-button {
@@ -231,8 +231,8 @@ body.high-contrast-mode .print-preview {
 }
 
 @media (max-width: 768px) {
-	.body{
-		color:white;
+	.body {
+		color: white;
 	}
 	.content {
 		flex-direction: column;
@@ -352,7 +352,9 @@ body.high-contrast-mode .print-preview {
 	background-color: var(--white);
 	border: 2px solid var(--secondary-color);
 	border-radius: 5px;
-	transition: background-color 0.3s, border-color 0.3s;
+	transition:
+		background-color 0.3s,
+		border-color 0.3s;
 }
 
 /* When the checkbox is checked, add a background color */
@@ -415,4 +417,53 @@ body.darkroom-mode .custom-checkbox .checkmark {
 body.darkroom-mode .custom-checkbox input:checked ~ .checkmark {
 	background-color: var(--darkroom-text-color);
 	border-color: var(--darkroom-text-color);
+}
+
+/* Easel blades styling */
+.blade {
+	position: absolute;
+	background-color: var(--borders-color); /* Default grey blades */
+	z-index: 10;
+	box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.4);
+	transition: background-color 0.5s ease;
+}
+
+body.dark-mode .blade {
+	background-color: var(
+		--borders-color
+	); /* Using the same color for dark mode */
+}
+
+body.high-contrast-mode .blade {
+	background-color: var(
+		--borders-color-highcontrast
+	); /* Light grey for high contrast */
+	box-shadow: none; /* Remove shadow in high contrast mode */
+	background-image: repeating-linear-gradient(
+		45deg,
+		var(--borders-color-highcontrast),
+		var(--borders-color-highcontrast) 5px,
+		var(--high-contrast-text-color) 5px,
+		var(--high-contrast-text-color) 10px
+	);
+}
+
+body.darkroom-mode .blade {
+	background-color: var(--borders-color-darkroom); /* Red for darkroom mode */
+	box-shadow: none; /* Remove shadow in darkroom mode */
+}
+
+.blade-horizontal {
+	width: 100%;
+}
+
+.blade-vertical {
+	height: 100%;
+}
+
+.blade-left,
+.blade-right,
+.blade-top,
+.blade-bottom {
+	display: none;
 }

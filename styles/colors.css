@@ -100,4 +100,7 @@
 	--preview-border: #a5d6a7;
 	--preview-background: #66bb6a;
 	--preview-background-dark: #0b4072;
+	--borders-color: #555555;
+	--borders-color-highcontrast: #cccccc;
+	--borders-color-darkroom: #ff0000;
 }
