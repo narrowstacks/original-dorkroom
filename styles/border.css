@@ -113,11 +113,11 @@ body.dark-mode .paper-preview {
 
 body.darkroom-mode .paper-preview {
 	background-color: black;
-	border: 2px solid var(--darkroom-border);
+	border: 2px solid var(--borders-color-darkroom);
 }
 
 body.high-contrast-mode .paper-preview {
-	border: 3px solid var(--high-contrast-border);
+	border: 3px solid var(--high-contrast-text-color);
 }
 
 .print-preview-container {
@@ -139,11 +139,13 @@ body.dark-mode .print-preview {
 }
 
 body.darkroom-mode .print-preview {
-	border: 1px dashed var(--darkroom-border);
+	border: 1px dashed var(--borders-color-darkroom);
+	background-color: var(--darkroom-background);
 }
 
 body.high-contrast-mode .print-preview {
-	border: 2px dashed var(--high-contrast-border);
+	border: 2px dashed var(--high-contrast-dark-grey);
+	background-color: var(--high-contrast-background);
 }
 
 .selections {
