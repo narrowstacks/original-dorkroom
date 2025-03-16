@@ -42,5 +42,11 @@ export function calculateImageDimensions(
 
 export function displayError(message) {
 	document.getElementById("result").innerText = message;
-	document.getElementById("previewContainer").style.display = "none";
+	// Don't hide the preview container anymore
+	// Instead, trigger a recalculation with the restored values
+	setTimeout(() => {
+		const event = new Event("input");
+		document.getElementById("horizontalOffset").dispatchEvent(event);
+		document.getElementById("verticalOffset").dispatchEvent(event);
+	}, 0);
 }

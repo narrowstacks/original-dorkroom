@@ -1,113 +1,92 @@
 <!doctype html>
 <html lang="en">
 	<head>
-		<script src="/scripts/colormodes.js?v=1740542278014?1"></script>
 		<meta charset="UTF-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<meta
 			name="description"
-			content="calculate the border size for your darkroom prints"
+			content="Calculate border sizes for darkroom prints with precision"
 		/>
 		<title>Darkroom Print Border Calculator</title>
-		<link rel="stylesheet" href="/styles/colors.css?v=1740542278014?1" />
-		<link rel="stylesheet" href="/styles/common.css?v=1740542278014?1" />
-		<link rel="stylesheet" href="/styles/border.css?v=1740542278014?1" />
-
-		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<link rel="stylesheet" href="/styles/colors.css?v=1742081045335" />
+		<link rel="stylesheet" href="/styles/common.css?v=1742081045335" />
+		<link rel="stylesheet" href="/styles/border.css?v=1742081045335" />
+		<script src="/scripts/colormodes.js?v=1742081045335"></script>
 		<script
 			type="module"
-			src="/scripts/borderCalculator.js?v=1740542278014"
+			src="/scripts/borderCalculator.js?v=1742081045335"
 		></script>
 	</head>
 	<body>
 		<div class="container">
-			<a href="../" class="home-button">return to home</a>
-			<h1>print border calculator</h1>
-
-			<div class="content">
-				<div
-					class="preview-container"
-					id="previewContainer"
-					style="display: none"
+			<header>
+				<a href="../" class="home-button" aria-label="Return to home page"
+					>return to home</a
 				>
-					<div id="paperPreview" class="paper-preview">
-						<div id="printPreviewContainer" class="print-preview-container">
-							<div id="printPreview" class="print-preview"></div>
-						</div>
-						<div id="blade-left" class="blade blade-vertical"></div>
-						<div id="blade-right" class="blade blade-vertical"></div>
-						<div id="blade-top" class="blade blade-horizontal"></div>
-						<div id="blade-bottom" class="blade blade-horizontal"></div>
-					</div>
-					<div class="button-container">
-						<a
-							href="#"
-							class="link-button link-button-green"
-							onclick="toggleOrientation()"
-							>flip paper orientation</a
-						>
-						<a
-							href="#"
-							class="link-button link-button-green"
-							onclick="flipRatio()"
-							>flip photo aspect ratio</a
-						>
-					</div>
-					<h2>result</h2>
-					<p id="result"></p>
-				</div>
+				<h1>print border calculator</h1>
+			</header>
 
-				<form id="borderForm">
-					<div class="selector-group">
+			<main class="content">
+				<form id="borderForm" aria-label="Border calculation form">
+					<div class="selections">
 						<div class="selection">
 							<label for="aspectRatio">aspect ratio:</label>
-							<select
-								id="aspectRatio"
-								name="aspectRatio"
-								onchange="updateAspectRatio()"
-							></select>
+							<select id="aspectRatio" name="aspectRatio" required>
+								<!-- Options populated by JavaScript -->
+							</select>
 						</div>
 
 						<div class="selection">
 							<label for="paperSize">paper size:</label>
-							<select
-								id="paperSize"
-								name="paperSize"
-								onchange="updatePaperSize()"
-							></select>
+							<select id="paperSize" name="paperSize" required>
+								<!-- Options populated by JavaScript -->
+							</select>
 						</div>
+
+						<button
+							type="button"
+							id="resetSettings"
+							class="link-button link-button-red"
+						>
+							reset all settings
+						</button>
 					</div>
 
-					<div id="customDimensions" class="dimensions" style="display: none">
+					<div id="customDimensions" class="dimensions" hidden>
 						<div class="dimension">
-							<label for="paperWidth">paper width (in inches):</label>
+							<label for="paperWidth">paper width (inches):</label>
 							<input
 								type="number"
 								id="paperWidth"
 								name="paperWidth"
+								min="0"
+								step="0.25"
 								required
-								oninput="setCustomSize()"
 							/>
 						</div>
 						<div class="dimension">
-							<label for="paperHeight">paper height (in inches):</label>
+							<label for="paperHeight">paper height (inches):</label>
 							<input
 								type="number"
 								id="paperHeight"
 								name="paperHeight"
+								min="0"
+								step="0.25"
 								required
-								oninput="setCustomSize()"
 							/>
 						</div>
 					</div>
-					<div id="customAspectRatio" class="dimensions" style="display: none">
+
+					<div id="customAspectRatio" class="dimensions" hidden>
 						<div class="dimension">
 							<label for="customAspectWidth">custom ratio width:</label>
 							<input
 								type="number"
 								id="customAspectWidth"
 								name="customAspectWidth"
+								min="0"
+								step="0.25"
 								required
-								oninput="setCustomAspectRatio()"
 							/>
 						</div>
 						<div class="dimension">
@@ -116,72 +95,112 @@
 								type="number"
 								id="customAspectHeight"
 								name="customAspectHeight"
+								min="0"
+								step="0.25"
 								required
-								oninput="setCustomAspectRatio()"
 							/>
 						</div>
 					</div>
 
-					<label for="minBorder">minimum border size (in inches):</label>
-					<input
-						type="number"
-						id="minBorder"
-						name="minBorder"
-						min="0"
-						step="0.25"
-						required
-						value=".5"
-					/><br />
-					<a
-						href="#"
-						class="link-button link-button-green"
-						onclick="calculateBorders()"
-						>calculate</a
-					>
-					<label for="enableOffset" class="custom-checkbox">
+					<div class="dimension">
+						<label for="minBorder">minimum border size (inches):</label>
 						<input
-							type="checkbox"
-							id="enableOffset"
-							name="enableOffset"
-							onchange="toggleOffsets()"
+							type="number"
+							id="minBorder"
+							name="minBorder"
+							min="0"
+							step="0.25"
+							value="0.5"
+							required
 						/>
+					</div>
+
+					<label class="custom-checkbox">
+						<input type="checkbox" id="enableOffset" name="enableOffset" />
 						<span class="checkmark"></span>
 						enable offsets
 					</label>
-					<br />
-					<label for="showBlades" class="custom-checkbox">
-						<input
-							type="checkbox"
-							id="showBlades"
-							name="showBlades"
-							onchange="toggleBlades()"
-						/>
+
+					<div id="offsetInputs" hidden>
+						<div class="dimension">
+							<label for="horizontalOffset">horizontal offset (inches):</label>
+							<input
+								type="number"
+								id="horizontalOffset"
+								name="horizontalOffset"
+								step="0.25"
+								value="0"
+							/>
+						</div>
+						<div class="dimension">
+							<label for="verticalOffset">vertical offset (inches):</label>
+							<input
+								type="number"
+								id="verticalOffset"
+								name="verticalOffset"
+								step="0.25"
+								value="0"
+							/>
+						</div>
+					</div>
+
+					<label class="custom-checkbox">
+						<input type="checkbox" id="showBlades" name="showBlades" />
 						<span class="checkmark"></span>
 						show easel blades
 					</label>
-					<div id="offsetInputs" style="display: none">
-						<label for="horizontalOffset">Horizontal offset (in inches):</label>
-						<input
-							type="number"
-							id="horizontalOffset"
-							name="horizontalOffset"
-							step="0.25"
-							value="0"
-							onchange="calculateBorders()"
-						/><br />
-
-						<label for="verticalOffset">Vertical offset (in inches):</label>
-						<input
-							type="number"
-							id="verticalOffset"
-							name="verticalOffse"
-							step="0.25"
-							value="0"
-							onchange="calculateBorders()"
-						/><br />
-					</div>
 				</form>
-			</div>
+
+				<div class="preview-container" id="previewContainer" hidden>
+					<div id="paperPreview" class="paper-preview">
+						<div id="printPreviewContainer" class="print-preview-container">
+							<div id="printPreview" class="print-preview"></div>
+						</div>
+						<div
+							id="blade-left"
+							class="blade blade-vertical"
+							aria-hidden="true"
+						></div>
+						<div
+							id="blade-right"
+							class="blade blade-vertical"
+							aria-hidden="true"
+						></div>
+						<div
+							id="blade-top"
+							class="blade blade-horizontal"
+							aria-hidden="true"
+						></div>
+						<div
+							id="blade-bottom"
+							class="blade blade-horizontal"
+							aria-hidden="true"
+						></div>
+					</div>
+
+					<div class="button-container">
+						<button
+							type="button"
+							class="link-button link-button-green"
+							onclick="toggleOrientation()"
+						>
+							flip paper orientation
+						</button>
+						<button
+							type="button"
+							class="link-button link-button-green"
+							onclick="flipRatio()"
+						>
+							flip photo aspect ratio
+						</button>
+					</div>
+
+					<div class="result-container">
+						<h2>result</h2>
+						<p id="result" aria-live="polite"></p>
+					</div>
+				</div>
+			</main>
 		</div>
 	</body>
 </html>

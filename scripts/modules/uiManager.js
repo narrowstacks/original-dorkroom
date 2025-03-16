@@ -41,34 +41,140 @@ export function populateSelectElements() {
 	}
 }
 
+// Save all settings to localStorage
+function saveSettings() {
+	const settings = {
+		aspectRatio: document.getElementById("aspectRatio").value,
+		paperSize: document.getElementById("paperSize").value,
+		paperWidth: document.getElementById("paperWidth").value,
+		paperHeight: document.getElementById("paperHeight").value,
+		customAspectWidth: document.getElementById("customAspectWidth").value,
+		customAspectHeight: document.getElementById("customAspectHeight").value,
+		minBorder: document.getElementById("minBorder").value,
+		enableOffset: document.getElementById("enableOffset").checked,
+		horizontalOffset: document.getElementById("horizontalOffset").value,
+		verticalOffset: document.getElementById("verticalOffset").value,
+		showBlades: document.getElementById("showBlades").checked,
+		previewOrientation: state.previewOrientation,
+	};
+	localStorage.setItem("borderCalculatorSettings", JSON.stringify(settings));
+}
+
+// Reset all settings to defaults
+function resetSettings() {
+	localStorage.removeItem("borderCalculatorSettings");
+	localStorage.removeItem("showBlades");
+
+	// Reset to defaults
+	document.getElementById("aspectRatio").value = "3/2";
+	document.getElementById("paperSize").selectedIndex = 3; // 8x10
+	document.getElementById("minBorder").value = "0.5";
+	document.getElementById("enableOffset").checked = false;
+	document.getElementById("horizontalOffset").value = "0";
+	document.getElementById("verticalOffset").value = "0";
+	document.getElementById("showBlades").checked = false;
+	state.previewOrientation = "horizontal";
+
+	// Reset custom inputs
+	document.getElementById("customAspectWidth").value = "4";
+	document.getElementById("customAspectHeight").value = "3";
+	document.getElementById("paperWidth").value = "";
+	document.getElementById("paperHeight").value = "";
+
+	// Hide optional sections
+	document.getElementById("customDimensions").style.display = "none";
+	document.getElementById("customAspectRatio").style.display = "none";
+	document.getElementById("offsetInputs").style.display = "none";
+
+	// Update UI and calculations
+	toggleBlades();
+	updatePaperSize();
+	performCalculation();
+}
+
 export function initialize() {
 	populateSelectElements();
 
-	const aspectRatioSelect = document.getElementById("aspectRatio");
+	// Try to restore saved settings
+	const savedSettings = localStorage.getItem("borderCalculatorSettings");
+	if (savedSettings) {
+		const settings = JSON.parse(savedSettings);
 
-	state.aspectRatio = calculateAspectRatio(aspectRatioSelect.value);
-	state.paperSize = document.getElementById("paperSize").value;
-	const dimensions = getPaperDimensions(state.paperSize);
-	state.paperWidth = dimensions[0];
-	state.paperHeight = dimensions[1];
+		// Restore basic settings
+		document.getElementById("aspectRatio").value = settings.aspectRatio;
+		document.getElementById("paperSize").value = settings.paperSize;
+		document.getElementById("minBorder").value = settings.minBorder;
+		document.getElementById("enableOffset").checked = settings.enableOffset;
+		document.getElementById("horizontalOffset").value =
+			settings.horizontalOffset;
+		document.getElementById("verticalOffset").value = settings.verticalOffset;
+		document.getElementById("showBlades").checked = settings.showBlades;
+		state.previewOrientation = settings.previewOrientation;
 
-	document.getElementById("paperSize").selectedIndex = 3; // Select 8x10 by default
+		// Handle custom values if present
+		if (settings.paperSize === "Custom") {
+			document.getElementById("paperWidth").value = settings.paperWidth;
+			document.getElementById("paperHeight").value = settings.paperHeight;
+			document.getElementById("customDimensions").style.display = "flex";
+		}
+
+		if (settings.aspectRatio === "Custom") {
+			document.getElementById("customAspectWidth").value =
+				settings.customAspectWidth;
+			document.getElementById("customAspectHeight").value =
+				settings.customAspectHeight;
+			document.getElementById("customAspectRatio").style.display = "flex";
+		}
+
+		// Show/hide offset inputs
+		document.getElementById("offsetInputs").style.display =
+			settings.enableOffset ? "block" : "none";
+	} else {
+		// Set defaults if no saved settings
+		document.getElementById("paperSize").selectedIndex = 3; // Select 8x10 by default
+		document.getElementById("minBorder").value = "0.5";
+		document.getElementById("customAspectRatio").style.display = "none"; // Hide custom aspect ratio section
+	}
+
+	// Update state and UI
+	updateStateFromForm();
+	toggleBlades();
 	updatePaperSize();
+	performCalculation();
 
 	addEventListeners();
 }
 
 export function addEventListeners() {
 	const listeners = [
-		{ id: "paperSize", event: "change", handler: updatePaperSize },
-		{ id: "paperWidth", event: "input", handler: performCalculation },
-		{ id: "paperHeight", event: "input", handler: performCalculation },
-		{ id: "aspectRatio", event: "change", handler: updateAspectRatio },
-		{ id: "customAspectWidth", event: "input", handler: performCalculation },
-		{ id: "customAspectHeight", event: "input", handler: performCalculation },
-		{ id: "minBorder", event: "input", handler: performCalculation },
-		{ id: "enableOffset", event: "change", handler: toggleOffsets },
+		{ id: "paperSize", event: "change", handler: updatePaperSizeAndSave },
+		{ id: "paperWidth", event: "input", handler: performCalculationAndSave },
+		{ id: "paperHeight", event: "input", handler: performCalculationAndSave },
+		{ id: "aspectRatio", event: "change", handler: updateAspectRatioAndSave },
+		{
+			id: "customAspectWidth",
+			event: "input",
+			handler: performCalculationAndSave,
+		},
+		{
+			id: "customAspectHeight",
+			event: "input",
+			handler: performCalculationAndSave,
+		},
+		{ id: "minBorder", event: "input", handler: performCalculationAndSave },
+		{ id: "enableOffset", event: "change", handler: toggleOffsetsAndSave },
+		{
+			id: "horizontalOffset",
+			event: "input",
+			handler: performCalculationAndSave,
+		},
+		{
+			id: "verticalOffset",
+			event: "input",
+			handler: performCalculationAndSave,
+		},
 		{ id: "showBlades", event: "change", handler: handleBladesToggle },
+		{ id: "resetSettings", event: "click", handler: resetSettings },
 	];
 
 	listeners.forEach(({ id, event, handler }) => {
@@ -78,11 +184,34 @@ export function addEventListeners() {
 	window.addEventListener("resize", performCalculation);
 }
 
+// Wrapper functions to save settings after actions
+function updatePaperSizeAndSave() {
+	updatePaperSize();
+	saveSettings();
+}
+
+function updateAspectRatioAndSave() {
+	updateAspectRatio();
+	saveSettings();
+}
+
+function toggleOffsetsAndSave() {
+	toggleOffsets();
+	saveSettings();
+}
+
+function performCalculationAndSave() {
+	performCalculation();
+	saveSettings();
+}
+
 function handleBladesToggle() {
+	const showBlades = document.getElementById("showBlades").checked;
 	toggleBlades();
-	if (document.getElementById("showBlades").checked) {
+	if (showBlades) {
 		setTimeout(updateBladePositions, 0);
 	}
+	saveSettings();
 }
 
 export function toggleOffsets() {
@@ -175,6 +304,7 @@ export function toggleOrientation() {
 	document.getElementById("verticalOffset").value = horizontalOffset;
 
 	performCalculation();
+	saveSettings();
 }
 
 export function flipRatio() {

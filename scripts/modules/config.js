@@ -1,5 +1,5 @@
 // Configuration constants
-export const BLADE_THICKNESS = 25; // In pixels
+export const BLADE_THICKNESS = 50; // In pixels
 export const LEFT_BLADE_ADJUSTMENT = 2; // Extra pixels to move left blade out
 export const RIGHT_BLADE_ADJUSTMENT = 2; // Pixels to move right blade in
 export const TOP_BLADE_ADJUSTMENT = 2; // Extra pixels to move top blade out

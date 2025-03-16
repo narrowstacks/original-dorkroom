@@ -7,8 +7,8 @@ export function calculateBorders(state) {
 		paperHeight,
 		minBorder,
 		enableOffset,
-		horizontalOffset,
-		verticalOffset,
+		horizontalOffset = 0,
+		verticalOffset = 0,
 	} = state;
 
 	if (!aspectRatio) return null;
@@ -34,47 +34,117 @@ export function calculateBorders(state) {
 		aspectRatio,
 	);
 
-	let borderWidth = (paperWidth - imageWidth) / 2;
-	let borderHeight = (paperHeight - imageHeight) / 2;
+	// Calculate base borders without offsets
+	const baseHorizontalBorder = (paperWidth - imageWidth) / 2;
+	const baseVerticalBorder = (paperHeight - imageHeight) / 2;
+
+	// Initialize effective borders with base values
+	let leftBorder = baseHorizontalBorder;
+	let rightBorder = baseHorizontalBorder;
+	let topBorder = baseVerticalBorder;
+	let bottomBorder = baseVerticalBorder;
 
 	let effectiveHorizontalOffset = 0;
 	let effectiveVerticalOffset = 0;
 
+	// Apply offsets if enabled
 	if (enableOffset) {
 		effectiveHorizontalOffset = horizontalOffset;
 		effectiveVerticalOffset = verticalOffset;
 
-		borderWidth -= effectiveHorizontalOffset;
-		borderHeight -= effectiveVerticalOffset;
+		console.log("Applying offsets:", {
+			horizontalOffset,
+			verticalOffset,
+			baseHorizontalBorder,
+			baseVerticalBorder,
+		});
 
-		// Check if image exceeds paper boundaries
+		const proposedLeftBorder = baseHorizontalBorder - effectiveHorizontalOffset;
+		const proposedRightBorder =
+			baseHorizontalBorder + effectiveHorizontalOffset;
+		const proposedTopBorder = baseVerticalBorder - effectiveVerticalOffset;
+		const proposedBottomBorder = baseVerticalBorder + effectiveVerticalOffset;
+
+		// Validate borders
 		if (
-			borderWidth + imageWidth > paperWidth ||
-			borderHeight + imageHeight > paperHeight ||
-			borderWidth < 0 ||
-			borderHeight < 0
+			proposedLeftBorder < 0 ||
+			proposedRightBorder < 0 ||
+			proposedTopBorder < 0 ||
+			proposedBottomBorder < 0
+		) {
+			displayError("error: offsets would result in borders less than 0");
+			// Restore the last valid values from the UI
+			document.getElementById("horizontalOffset").value =
+				state.storedOffsets?.horizontal || 0;
+			document.getElementById("verticalOffset").value =
+				state.storedOffsets?.vertical || 0;
+
+			// Recalculate with the restored values
+			effectiveHorizontalOffset = state.storedOffsets?.horizontal || 0;
+			effectiveVerticalOffset = state.storedOffsets?.vertical || 0;
+
+			leftBorder = baseHorizontalBorder - effectiveHorizontalOffset;
+			rightBorder = baseHorizontalBorder + effectiveHorizontalOffset;
+			topBorder = baseVerticalBorder - effectiveVerticalOffset;
+			bottomBorder = baseVerticalBorder + effectiveVerticalOffset;
+		} else {
+			// If we get here, the offsets are valid, so store them
+			state.storedOffsets = {
+				horizontal: effectiveHorizontalOffset,
+				vertical: effectiveVerticalOffset,
+			};
+
+			leftBorder = proposedLeftBorder;
+			rightBorder = proposedRightBorder;
+			topBorder = proposedTopBorder;
+			bottomBorder = proposedBottomBorder;
+		}
+
+		if (
+			leftBorder + rightBorder + imageWidth > paperWidth ||
+			topBorder + bottomBorder + imageHeight > paperHeight
 		) {
 			displayError(
 				"error: offsets result in the image exceeding the paper boundaries",
 			);
-			return null;
+			// Restore the last valid values from the UI
+			document.getElementById("horizontalOffset").value =
+				state.storedOffsets?.horizontal || 0;
+			document.getElementById("verticalOffset").value =
+				state.storedOffsets?.vertical || 0;
+
+			// Recalculate with the restored values
+			effectiveHorizontalOffset = state.storedOffsets?.horizontal || 0;
+			effectiveVerticalOffset = state.storedOffsets?.vertical || 0;
+
+			leftBorder = baseHorizontalBorder - effectiveHorizontalOffset;
+			rightBorder = baseHorizontalBorder + effectiveHorizontalOffset;
+			topBorder = baseVerticalBorder - effectiveVerticalOffset;
+			bottomBorder = baseVerticalBorder + effectiveVerticalOffset;
 		}
 	}
 
-	// Calculate easel blade positions
-	const leftBlade = imageWidth + effectiveHorizontalOffset;
-	const rightBlade = imageWidth - effectiveHorizontalOffset;
-	const topBlade = imageHeight - effectiveVerticalOffset;
-	const bottomBlade = imageHeight - effectiveVerticalOffset;
+	console.log("Final border calculations:", {
+		leftBorder,
+		rightBorder,
+		topBorder,
+		bottomBorder,
+		imageWidth,
+		imageHeight,
+		effectiveHorizontalOffset,
+		effectiveVerticalOffset,
+	});
 
 	return {
 		imageWidth,
 		imageHeight,
-		borderWidth,
-		borderHeight,
-		leftBlade,
-		rightBlade,
-		topBlade,
-		bottomBlade,
+		borderWidth: leftBorder,
+		borderHeight: topBorder,
+		leftBlade: leftBorder,
+		rightBlade: rightBorder,
+		topBlade: topBorder,
+		bottomBlade: bottomBorder,
+		effectiveHorizontalOffset,
+		effectiveVerticalOffset,
 	};
 }

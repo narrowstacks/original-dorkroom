@@ -1,8 +1,10 @@
 .container {
 	max-width: 900px;
-	max-height: 600px;
-	width: 90%;
-	padding-bottom: 200px;
+	margin: 0 auto;
+	padding: 20px;
+	min-height: 100vh;
+	display: flex;
+	flex-direction: column;
 }
 
 .home-button {
@@ -71,256 +73,233 @@ body.high-contrast-mode label {
 	color: var(--high-contrast-text-color);
 }
 
-.selections {
-	display: flex;
-	justify-content: space-between;
-}
-
-.selection {
-	flex: 1;
-	margin: 0 5px;
-}
-
-.dimensions {
-	display: flex;
-	gap: 10px;
-	margin-top: 10px;
-}
-
-.dimension {
-	flex: 1;
-}
-
-.dimension input {
-	width: 40%;
-}
-
-input[type="button"] {
-	background-color: var(--button-background);
-	color: var(--white);
-	border: none;
-	border-radius: 5px;
-	padding: 10px 20px;
-	font-size: 16px;
-	cursor: pointer;
-	margin-top: 20px;
-	font-weight: var(--font-weight-semi-bold);
-}
-
-input[type="button"]:hover {
-	background-color: var(--button-hover-background);
-}
-
-p {
-	background-color: var(--p-background);
-	padding: 10px;
-	border-radius: 5px;
-	font-size: 16px;
-	font-weight: var(--font-weight-regular);
-	transition: background-color var(--transition-time) ease;
-	width: auto;
-}
-body.darkroom-mode p {
-	background-color: var(--darkroom-background);
-}
-
-body.dark-mode p {
-	background-color: var(--p-background-dark);
-}
-
-body.high-contrast-mode p {
-	background-color: var(--high-contrast-background);
-	border: 2px solid var(--high-contrast-text-color);
-}
-
 .content {
 	display: flex;
-	justify-content: space-between;
-	align-items: flex-start;
+	flex-wrap: wrap;
 	gap: 20px;
-	width: 100%;
+	flex: 1;
+}
+
+#borderForm {
+	flex: 1;
+	min-width: 300px;
 }
 
 .preview-container {
 	flex: 2;
-	display: inline-flex;
+	min-width: 300px;
+	height: 400px;
+	display: flex;
 	flex-direction: column;
 	align-items: center;
-	text-align: center;
-	width: 100%;
-	height: 300px;
-	position: relative;
-	margin-bottom: 100px;
+	gap: 20px;
 }
 
 .paper-preview {
-	position: relative;
-	background-color: var(--paper-background);
-	border: 2px solid var(--preview-border);
 	width: 100%;
 	height: 100%;
-	display: inline-flex;
+	background-color: var(--paper-background);
+	border: 2px solid var(--preview-border);
+	position: relative;
+	display: flex;
 	justify-content: center;
 	align-items: center;
 	overflow: hidden;
 }
 
 body.dark-mode .paper-preview {
-	background-color: var(--paper-background);
-	border: 2px solid var(--preview-border);
+	border-color: var(--dark-mode-border);
 }
 
 body.darkroom-mode .paper-preview {
 	background-color: black;
-	border: 2px solid var(--darkroom-pure-red);
+	border: 2px solid var(--darkroom-border);
 }
 
 body.high-contrast-mode .paper-preview {
-	border: 2px solid var(--high-contrast-text-color);
+	border: 3px solid var(--high-contrast-border);
 }
 
 .print-preview-container {
-	display: flex;
-	justify-content: center;
-	align-items: center;
-}
-
-body.print-preview-container {
+	position: absolute;
 	display: flex;
 	justify-content: center;
 	align-items: center;
 }
 
 .print-preview {
+	width: 100%;
+	height: 100%;
 	background-color: var(--preview-background);
-	display: flex;
-	justify-content: center;
-	align-items: center;
 	transition: background-color var(--transition-time) ease;
 }
 
 body.dark-mode .print-preview {
-	background-color: var(--preview-background-dark);
+	background-color: var(--dark-mode-preview);
 }
 
 body.darkroom-mode .print-preview {
-	background-color: var(--darkroom-background);
-	border: 1px dashed var(--darkroom-pure-red);
+	border: 1px dashed var(--darkroom-border);
 }
 
 body.high-contrast-mode .print-preview {
-	background-color: white;
-	border: 2px dashed black;
+	border: 2px dashed var(--high-contrast-border);
 }
 
-.link-button {
-	width: 20%;
+.selections {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 10px;
+}
+
+.selection {
+	flex: 1;
+	min-width: 200px;
+}
+
+.selection select {
+	width: 100%;
+	padding: 5px;
+	margin-top: 5px;
+}
+
+.dimensions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 15px;
+	margin: 15px 0;
+}
+
+.dimension {
+	flex: 1;
+	min-width: 150px;
+}
+
+.dimension input {
+	width: 100%;
+	padding: 5px;
+	margin-top: 5px;
+}
+
+#offsetInputs {
+	margin-top: 15px;
+	padding: 15px;
+	border: 1px solid var(--border-color);
+	border-radius: 5px;
+	background-color: var(--offset-background);
+	transition: all 0s ease;
+}
+
+body.dark-mode #offsetInputs {
+	border-color: var(--dark-mode-border);
+	background-color: var(--dark-mode-background);
 }
 
 .button-container {
 	display: flex;
-	justify-content: center;
+	flex-wrap: wrap;
 	gap: 10px;
-	margin-top: 20px;
+	justify-content: center;
+	margin: 15px 0;
 }
 
-.button-container .link-button {
-	width: auto;
-	padding: 10px 20px;
-	margin: 5px 5px;
+.link-button {
+	min-width: 120px;
+	text-align: center;
 }
 
+.custom-checkbox {
+	display: block;
+	margin: 15px 0;
+}
+
+/* Blade styling improvements */
+.blade {
+	position: absolute;
+	background-color: var(--borders-color);
+	z-index: 10;
+	box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.2);
+	display: none; /* Hide by default */
+}
+
+/* Only show blades when parent has show-blades class */
+.show-blades .blade {
+	display: block;
+}
+
+body.dark-mode .blade {
+	background-color: var(--dark-mode-borders);
+}
+
+body.high-contrast-mode .blade {
+	background-color: var(--borders-color-highcontrast);
+	box-shadow: none;
+	background-image: repeating-linear-gradient(
+		45deg,
+		var(--borders-color-highcontrast),
+		var(--borders-color-highcontrast) 5px,
+		var(--high-contrast-text-color) 5px,
+		var(--high-contrast-text-color) 10px
+	);
+}
+
+body.darkroom-mode .blade {
+	background-color: var(--borders-color-darkroom);
+	box-shadow: none;
+}
+
+.blade-vertical {
+	height: 100%;
+}
+
+.blade-horizontal {
+	width: 100%;
+}
+
+.blade-left,
+.blade-right,
+.blade-top,
+.blade-bottom {
+	display: none;
+}
+
+/* Mobile responsiveness improvements */
 @media (max-width: 768px) {
-	.body {
-		color: white;
+	.container {
+		padding: 10px;
 	}
+
 	.content {
 		flex-direction: column;
-		gap: 0px;
-		margin-bottom: 0%;
-	}
-
-	.container {
-		width: 100%;
-		max-height: none;
 	}
 
 	.preview-container {
 		order: -1;
-		margin-bottom: 20px;
+		height: 300px;
 	}
 
-	#borderForm {
-		width: 100%;
-	}
-
-	.selections {
-		flex-direction: column;
-	}
-
-	.selection {
-		margin: 5px 0;
-		width: 100%;
-	}
-
-	.selection select {
-		width: 40%;
-	}
-
+	.selections,
 	.dimensions {
 		flex-direction: column;
 	}
 
+	.selection,
 	.dimension {
 		width: 100%;
+		min-width: unset;
 	}
 
-	.dimension input {
-		width: 100%;
+	.button-container {
+		flex-direction: column;
 	}
 
 	.link-button {
-		width: 50%;
+		width: 100%;
 	}
 
-	.selector-group {
-		display: flex;
-		flex-direction: row;
-		justify-content: space-between;
-		gap: 10px;
-	}
-
-	.selector-group .selection {
-		width: 48%;
-	}
-
-	.selector-group .selection select {
-		width: 75%;
-	}
-
-	.home-button {
-		width: 50%;
-		align-self: center;
-	}
-
-	.button-container .link-button {
-		flex-direction: row;
-		margin: 0%;
-	}
-
-	#customDimensions,
-	#customAspectRatio {
-		flex-direction: row;
-	}
-
-	#customDimensions .dimension,
-	#customAspectRatio .dimension {
-		width: 30%;
-	}
-
-	#customDimensions input,
-	#customAspectRatio input {
-		width: 30%;
+	#offsetInputs {
+		margin: 10px 0;
+		padding: 10px;
 	}
 }
 
@@ -386,6 +365,12 @@ body.high-contrast-mode .print-preview {
 	transform: rotate(45deg);
 }
 
+/* Reset button styles */
+#resetSettings {
+	margin-top: 1rem;
+	width: 100%;
+}
+
 /* Dark mode styles */
 body.dark-mode .custom-checkbox .checkmark {
 	background-color: var(--dark-mode-background);
@@ -419,51 +404,11 @@ body.darkroom-mode .custom-checkbox input:checked ~ .checkmark {
 	border-color: var(--darkroom-text-color);
 }
 
-/* Easel blades styling */
+/* Animation improvements */
+.print-preview-container {
+	transition: none;
+}
+
 .blade {
-	position: absolute;
-	background-color: var(--borders-color); /* Default grey blades */
-	z-index: 10;
-	box-shadow: 2px 2px 5px rgba(0, 0, 0, 0.4);
-	transition: background-color 0.5s ease;
-}
-
-body.dark-mode .blade {
-	background-color: var(
-		--borders-color
-	); /* Using the same color for dark mode */
-}
-
-body.high-contrast-mode .blade {
-	background-color: var(
-		--borders-color-highcontrast
-	); /* Light grey for high contrast */
-	box-shadow: none; /* Remove shadow in high contrast mode */
-	background-image: repeating-linear-gradient(
-		45deg,
-		var(--borders-color-highcontrast),
-		var(--borders-color-highcontrast) 5px,
-		var(--high-contrast-text-color) 5px,
-		var(--high-contrast-text-color) 10px
-	);
-}
-
-body.darkroom-mode .blade {
-	background-color: var(--borders-color-darkroom); /* Red for darkroom mode */
-	box-shadow: none; /* Remove shadow in darkroom mode */
-}
-
-.blade-horizontal {
-	width: 100%;
-}
-
-.blade-vertical {
-	height: 100%;
-}
-
-.blade-left,
-.blade-right,
-.blade-top,
-.blade-bottom {
-	display: none;
+	transition: none;
 }

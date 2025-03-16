@@ -1,10 +1,17 @@
-// Existing variables
-let previewOrientation = "horizontal";
-let storedOffsets = { horizontal: 0, vertical: 0 };
-let offsetsInitialized = false;
+import { BLADE_THICKNESS } from "./modules/config.js";
 
-// Add this new constant
-const BLADE_THICKNESS = 25; // In pixels
+// State management
+const state = {
+	previewOrientation: "horizontal",
+	storedOffsets: { horizontal: 0, vertical: 0 },
+	offsetsInitialized: false,
+	aspectRatio: null,
+	paperSize: null,
+	paperWidth: 0,
+	paperHeight: 0,
+};
+
+// Constants
 const LEFT_BLADE_ADJUSTMENT = 2; // Extra pixels to move left blade out
 const RIGHT_BLADE_ADJUSTMENT = 2; // Pixels to move right blade in
 const TOP_BLADE_ADJUSTMENT = 2; // Extra pixels to move top blade out
@@ -34,88 +41,150 @@ const paperSizes = {
 	Custom: "Custom",
 };
 
+function initialize() {
+	populateSelectElements();
+	setupInitialState();
+	addEventListeners();
+	calculateBorders();
+}
+
+function setupInitialState() {
+	const aspectRatioSelect = document.getElementById("aspectRatio");
+	state.aspectRatio = calculateAspectRatio(aspectRatioSelect.value);
+	state.paperSize = document.getElementById("paperSize").value;
+
+	// Default to 8x10 paper size
+	document.getElementById("paperSize").selectedIndex = 3;
+
+	// Default to 3:2 aspect ratio
+	document.getElementById("aspectRatio").value = "3/2";
+
+	// Ensure all custom input sections are hidden initially
+	document.getElementById("customAspectRatio").hidden = true;
+	document.getElementById("customDimensions").hidden = true;
+	document.getElementById("offsetInputs").hidden = true;
+
+	updatePaperSize();
+}
+
+function addEventListeners() {
+	// Debounce utility function
+	function debounce(func, wait) {
+		let timeout;
+		return function executedFunction(...args) {
+			const later = () => {
+				clearTimeout(timeout);
+				func(...args);
+			};
+			clearTimeout(timeout);
+			timeout = setTimeout(later, wait);
+		};
+	}
+
+	// Base event listeners
+	const listeners = [
+		{ id: "paperSize", event: "change", handler: updatePaperSize },
+		{ id: "aspectRatio", event: "change", handler: updateAspectRatio },
+		{ id: "enableOffsets", event: "change", handler: toggleOffsets },
+		{ id: "showBlades", event: "change", handler: toggleBlades },
+	];
+
+	// Add base listeners
+	listeners.forEach(({ id, event, handler }) => {
+		const element = document.getElementById(id);
+		if (element) {
+			element.addEventListener(event, handler);
+		}
+	});
+
+	// Add debounced listeners for numeric inputs
+	const debouncedCalculate = debounce(calculateBorders, 100);
+	const numericInputs = [
+		"paperWidth",
+		"paperHeight",
+		"customAspectWidth",
+		"customAspectHeight",
+		"minBorder",
+		"horizontalOffset",
+		"verticalOffset",
+	];
+
+	numericInputs.forEach((id) => {
+		const element = document.getElementById(id);
+		if (element) {
+			element.addEventListener("input", () => {
+				// For paper dimensions, update state immediately
+				if (id === "paperWidth" || id === "paperHeight") {
+					state.paperWidth = parseFloat(
+						document.getElementById("paperWidth").value,
+					);
+					state.paperHeight = parseFloat(
+						document.getElementById("paperHeight").value,
+					);
+				}
+				// For aspect ratio, update state immediately
+				if (id === "customAspectWidth" || id === "customAspectHeight") {
+					state.aspectRatio = calculateAspectRatio("Custom");
+				}
+				debouncedCalculate();
+			});
+		}
+	});
+
+	// Add window resize handler
+	window.addEventListener("resize", debounce(calculateBorders, 250));
+}
+
+function toggleOffsets() {
+	const offsetsEnabled = document.getElementById("enableOffsets").checked;
+	const offsetContainer = document.getElementById("offsetContainer");
+	const horizontalInput = document.getElementById("horizontalOffset");
+	const verticalInput = document.getElementById("verticalOffset");
+
+	offsetContainer.hidden = !offsetsEnabled;
+
+	if (offsetsEnabled) {
+		// Restore stored offset values if they exist
+		if (state.storedOffsets) {
+			horizontalInput.value = state.storedOffsets.horizontal || 0;
+			verticalInput.value = state.storedOffsets.vertical || 0;
+		} else {
+			horizontalInput.value = "0";
+			verticalInput.value = "0";
+		}
+	} else {
+		// Store current offset values before disabling
+		state.storedOffsets = {
+			horizontal: parseFloat(horizontalInput.value) || 0,
+			vertical: parseFloat(verticalInput.value) || 0,
+		};
+		// Reset offset inputs
+		horizontalInput.value = "0";
+		verticalInput.value = "0";
+	}
+
+	// Always recalculate after toggling
+	console.log("Toggling offsets");
+	calculateBorders();
+}
+
 function populateSelectElements() {
 	const aspectRatioSelect = document.getElementById("aspectRatio");
 	const paperSizeSelect = document.getElementById("paperSize");
 
-	for (const [value, text] of Object.entries(aspectRatios)) {
-		const option = new Option(text, value);
-		aspectRatioSelect.add(option);
-	}
-
-	for (const [value, text] of Object.entries(paperSizes)) {
-		const option = new Option(text, value);
-		paperSizeSelect.add(option);
-	}
-}
-document.addEventListener("DOMContentLoaded", initialize);
-
-function initialize() {
-	populateSelectElements();
-
-	const aspectRatioSelect = document.getElementById("aspectRatio");
-
-	aspectRatio = calculateAspectRatio(aspectRatioSelect.value);
-	paperSize = document.getElementById("paperSize").value;
-	paperDimensions = getPaperDimensions(paperSize);
-	paperWidth = 0;
-	paperHeight = 0;
-
-	document.getElementById("paperSize").selectedIndex = 3;
-	updatePaperSize();
-
-	addEventListeners();
-}
-function addEventListeners() {
-	const listeners = [
-		{ id: "paperSize", event: "change", handler: updatePaperSize },
-		{ id: "paperWidth", event: "input", handler: calculateBorders },
-		{ id: "paperHeight", event: "input", handler: calculateBorders },
-		{ id: "aspectRatio", event: "change", handler: updateAspectRatio },
-		{ id: "customAspectWidth", event: "input", handler: calculateBorders },
-		{ id: "customAspectHeight", event: "input", handler: calculateBorders },
-		{ id: "minBorder", event: "input", handler: calculateBorders },
-		{ id: "enableOffset", event: "change", handler: toggleOffsets },
-		{ id: "showBlades", event: "change", handler: toggleBlades },
-	];
-
-	listeners.forEach(({ id, event, handler }) => {
-		document.getElementById(id)?.addEventListener(event, handler);
+	Object.entries(aspectRatios).forEach(([value, text]) => {
+		aspectRatioSelect.add(new Option(text, value));
 	});
-}
-function toggleOffsets() {
-	const enableOffset = document.getElementById("enableOffset").checked;
-	const offsetInputs = document.getElementById("offsetInputs");
 
-	if (enableOffset) {
-		// Only set defaults the first time offsets are enabled
-		if (!offsetsInitialized) {
-			document.getElementById("horizontalOffset").value = 0;
-			document.getElementById("verticalOffset").value = 0;
-			offsetsInitialized = true; // Mark that the offsets have been initialized
-		} else {
-			// Restore previously stored offsets
-			document.getElementById("horizontalOffset").value =
-				storedOffsets.horizontal;
-			document.getElementById("verticalOffset").value = storedOffsets.vertical;
-		}
-	} else {
-		// Store current offset values
-		storedOffsets.horizontal =
-			document.getElementById("horizontalOffset").value;
-		storedOffsets.vertical = document.getElementById("verticalOffset").value;
-	}
-
-	offsetInputs.style.display = enableOffset ? "block" : "none";
-
-	// Recalculate borders to reflect the current state of offsets
-	calculateBorders();
+	Object.entries(paperSizes).forEach(([value, text]) => {
+		paperSizeSelect.add(new Option(text, value));
+	});
 }
 
 function getPaperDimensions(paperSize) {
 	const dimensions = {
 		"4x5": [5, 4],
-		"4x6": [6, 5],
+		"4x6": [6, 4],
 		"5x7": [7, 5],
 		"8x10": [10, 8],
 		"11x14": [14, 11],
@@ -123,51 +192,70 @@ function getPaperDimensions(paperSize) {
 		"20x24": [24, 20],
 		Custom: [null, null],
 	};
-	return dimensions[paperSize];
+	return dimensions[paperSize] || [null, null];
 }
 
 function updatePaperSize() {
 	const paperSize = document.getElementById("paperSize").value;
 	const customDimensions = document.getElementById("customDimensions");
 	const dimensions = getPaperDimensions(paperSize);
+	const paperWidthInput = document.getElementById("paperWidth");
+	const paperHeightInput = document.getElementById("paperHeight");
 
 	if (paperSize === "Custom") {
-		customDimensions.style.display = "flex";
-		document.getElementById("paperWidth").value = "";
-		document.getElementById("paperHeight").value = "";
+		customDimensions.hidden = false;
+		// Keep existing values if they exist, otherwise clear
+		if (!paperWidthInput.value && !paperHeightInput.value) {
+			paperWidthInput.value = "";
+			paperHeightInput.value = "";
+		}
 	} else {
-		customDimensions.style.display = "none";
-		document.getElementById("paperWidth").value = dimensions[0];
-		document.getElementById("paperHeight").value = dimensions[1];
-		calculateBorders();
+		customDimensions.hidden = true;
+		paperWidthInput.value = dimensions[0];
+		paperHeightInput.value = dimensions[1];
 	}
+
+	// Update state
+	state.paperSize = paperSize;
+	state.paperWidth = parseFloat(paperWidthInput.value) || 0;
+	state.paperHeight = parseFloat(paperHeightInput.value) || 0;
+
+	calculateBorders();
 }
+
 function setCustomSize() {
 	document.getElementById("paperSize").value = "Custom";
-	document.getElementById("customDimensions").style.display = "flex";
+	document.getElementById("customDimensions").hidden = false;
 	calculateBorders();
 }
 
 function updateAspectRatio() {
 	const aspectRatioElement = document.getElementById("aspectRatio");
 	const customAspectRatio = document.getElementById("customAspectRatio");
+	const customWidthInput = document.getElementById("customAspectWidth");
+	const customHeightInput = document.getElementById("customAspectHeight");
 
 	if (aspectRatioElement.value === "Custom") {
-		customAspectRatio.style.display = "flex";
-
-		// Set default values
-		document.getElementById("customAspectWidth").value = "4";
-		document.getElementById("customAspectHeight").value = "3";
+		customAspectRatio.hidden = false;
+		// Keep existing values if they exist, otherwise set defaults
+		if (!customWidthInput.value && !customHeightInput.value) {
+			customWidthInput.value = "4";
+			customHeightInput.value = "3";
+		}
 	} else {
-		customAspectRatio.style.display = "none";
+		customAspectRatio.hidden = true;
 	}
 
-	aspectRatio = calculateAspectRatio(aspectRatioElement.value);
-	calculateBorders(); // Ensure borders are recalculated with the updated aspect ratio
+	// Update state
+	state.aspectRatio = calculateAspectRatio(aspectRatioElement.value);
+
+	// Always calculate borders after aspect ratio changes
+	calculateBorders();
 }
+
 function setCustomAspectRatio() {
 	document.getElementById("aspectRatio").value = "Custom";
-	document.getElementById("customAspectRatio").style.display = "flex";
+	document.getElementById("customAspectRatio").hidden = false;
 	calculateBorders();
 }
 
@@ -179,6 +267,7 @@ function calculateAspectRatio(aspectRatioValue) {
 		const customHeight = parseFloat(
 			document.getElementById("customAspectHeight").value,
 		);
+
 		if (
 			isNaN(customWidth) ||
 			isNaN(customHeight) ||
@@ -196,130 +285,111 @@ function calculateAspectRatio(aspectRatioValue) {
 }
 
 function displayError(message) {
-	document.getElementById("result").innerText = message;
-	document.getElementById("previewContainer").style.display = "none";
+	const resultElement = document.getElementById("result");
+	const previewContainer = document.getElementById("previewContainer");
+
+	if (resultElement) resultElement.innerText = message;
+	if (previewContainer) previewContainer.style.display = "none";
 }
 
 function calculateBorders() {
-	const aspectRatioValue = document.getElementById("aspectRatio").value;
-	const aspectRatio = calculateAspectRatio(aspectRatioValue);
+	const minBorder = parseFloat(document.getElementById("minBorder").value);
+	if (isNaN(minBorder) || minBorder < 0) {
+		displayError("Please enter a valid minimum border size");
+		return;
+	}
+
+	const paperSize = document.getElementById("paperSize").value;
+	const [width, height] = getPaperDimensions(paperSize);
+	const paperWidth =
+		paperSize === "Custom"
+			? parseFloat(document.getElementById("paperWidth").value)
+			: width;
+	const paperHeight =
+		paperSize === "Custom"
+			? parseFloat(document.getElementById("paperHeight").value)
+			: height;
+
+	if (!paperWidth || !paperHeight) {
+		displayError("Please enter valid paper dimensions");
+		return;
+	}
+
+	const aspectRatio = calculateAspectRatio();
 	if (!aspectRatio) return;
 
-	const paperWidth = parseFloat(document.getElementById("paperWidth").value);
-	const paperHeight = parseFloat(document.getElementById("paperHeight").value);
-	const minBorder = parseFloat(document.getElementById("minBorder").value);
+	// Get offset values
+	const offsetsEnabled = document.getElementById("enableOffsets").checked;
+	const horizontalOffset = offsetsEnabled
+		? parseFloat(document.getElementById("horizontalOffset").value) || 0
+		: 0;
+	const verticalOffset = offsetsEnabled
+		? parseFloat(document.getElementById("verticalOffset").value) || 0
+		: 0;
 
-	if (isNaN(minBorder) || minBorder < 0) {
-		displayError("error: minimum border must be a positive number");
-		return;
-	}
-
-	if (minBorder >= Math.min(paperWidth, paperHeight) / 2) {
-		displayError(
-			"error: minimum border must be less than half the shortest side of the paper",
-		);
-		return;
-	}
-
-	const availableWidth = paperWidth - 2 * minBorder;
-	const availableHeight = paperHeight - 2 * minBorder;
-
-	const [imageWidth, imageHeight] = calculateImageDimensions(
-		availableWidth,
-		availableHeight,
+	console.log("Calculating borders with:", {
+		offsetsEnabled,
+		horizontalOffset,
+		verticalOffset,
+		paperWidth,
+		paperHeight,
 		aspectRatio,
-	);
+		minBorder,
+	});
 
-	let borderWidth = (paperWidth - imageWidth) / 2;
-	let borderHeight = (paperHeight - imageHeight) / 2;
+	try {
+		const result = calculateBorders({
+			paperWidth,
+			paperHeight,
+			aspectRatio,
+			minBorder,
+			enableOffset: offsetsEnabled,
+			horizontalOffset,
+			verticalOffset,
+		});
 
-	const enableOffset = document.getElementById("enableOffset").checked;
-	let horizontalOffset = 0;
-	let verticalOffset = 0;
-
-	if (enableOffset) {
-		horizontalOffset = parseFloat(
-			document.getElementById("horizontalOffset").value,
-		);
-		verticalOffset = parseFloat(
-			document.getElementById("verticalOffset").value,
-		);
-
-		borderWidth -= horizontalOffset;
-		borderHeight -= verticalOffset;
-
-		// Additional check to ensure that the image does not exceed the paper boundaries on the opposite sides
-		if (
-			borderWidth + imageWidth > paperWidth ||
-			borderHeight + imageHeight > paperHeight ||
-			borderWidth < 0 ||
-			borderHeight < 0
-		) {
-			displayError(
-				"error: offsets result in the image exceeding the paper boundaries",
-			);
+		if (!result) {
 			return;
 		}
+
+		console.log("Calculation result:", result);
+
+		displayResult(result);
+		updatePreview(
+			paperWidth,
+			paperHeight,
+			result.imageWidth,
+			result.imageHeight,
+			state.previewOrientation,
+			{
+				horizontal: result.effectiveHorizontalOffset,
+				vertical: result.effectiveVerticalOffset,
+			},
+		);
+	} catch (error) {
+		console.error("Border calculation error:", error);
+		displayError(error.message);
 	}
+}
 
-	// Calculate easel blade positions
-	const leftBlade = imageWidth + horizontalOffset;
-	const rightBlade = imageWidth - horizontalOffset;
-	const topBlade = imageHeight - verticalOffset;
-	const bottomBlade = imageHeight - verticalOffset;
-
-	displayResult(
+function displayResult(result) {
+	const {
 		imageWidth,
 		imageHeight,
-		borderWidth,
-		borderHeight,
 		leftBlade,
 		rightBlade,
 		topBlade,
 		bottomBlade,
-	);
-	updatePreview(paperWidth, paperHeight, imageWidth, imageHeight);
+	} = result;
 
-	const showBlades = document.getElementById("showBlades")?.checked;
-	if (showBlades) {
-		// Use setTimeout to ensure the DOM has updated with the new dimensions
-		setTimeout(updateBladePositions, 0);
-	}
-}
-function calculateImageDimensions(
-	availableWidth,
-	availableHeight,
-	aspectRatio,
-) {
-	if (availableWidth / aspectRatio <= availableHeight) {
-		return [availableWidth, availableWidth / aspectRatio];
-	} else {
-		return [availableHeight * aspectRatio, availableHeight];
-	}
-}
-
-function displayResult(
-	imageWidth,
-	imageHeight,
-	borderWidth,
-	borderHeight,
-	leftBlade,
-	rightBlade,
-	topBlade,
-	bottomBlade,
-) {
 	document.getElementById("result").innerText =
-		`image dimensions: ${imageHeight.toFixed(2)} x ${imageWidth.toFixed(
-			2,
-		)} inches\n` +
-		// `border height: ${borderHeight.toFixed(2)} inches\n` +
-		// `border width: ${borderWidth.toFixed(2)} inches\n` +
+		`image dimensions: ${imageHeight.toFixed(2)} x ${imageWidth.toFixed(2)} inches\n` +
 		`left blade: ${leftBlade.toFixed(2)} inches\n` +
 		`right blade: ${rightBlade.toFixed(2)} inches\n` +
 		`top blade: ${topBlade.toFixed(2)} inches\n` +
 		`bottom blade: ${bottomBlade.toFixed(2)} inches`;
 
-	document.getElementById("previewContainer").style.display = "block";
+	document.getElementById("previewContainer").hidden = false;
 }
 
 function updatePreview(
@@ -327,6 +397,8 @@ function updatePreview(
 	paperHeight = null,
 	imageWidth = null,
 	imageHeight = null,
+	previewOrientation = null,
+	offset = null,
 ) {
 	const paperPreview = document.getElementById("paperPreview");
 	const printPreviewContainer = document.getElementById(
@@ -370,15 +442,21 @@ function updatePreview(
 		printPreview.style.width = "100%";
 		printPreview.style.height = "100%";
 
-		const enableOffset = document.getElementById("enableOffset").checked;
-		if (enableOffset) {
-			const horizontalOffset =
-				parseFloat(document.getElementById("horizontalOffset").value) * scale;
-			const verticalOffset =
-				parseFloat(document.getElementById("verticalOffset").value) * scale;
-			printPreviewContainer.style.transform = `translate(${horizontalOffset}px, ${verticalOffset}px)`;
+		if (offset) {
+			const { horizontal, vertical } = offset;
+			const transformValue = `translate(${horizontal * scale}px, ${vertical * scale}px)`;
+			printPreviewContainer.style.transform = transformValue;
 		} else {
 			printPreviewContainer.style.transform = "translate(0, 0)";
+		}
+
+		// Force a reflow to ensure transform is applied
+		printPreviewContainer.offsetHeight;
+
+		// Update blade positions synchronously
+		const showBlades = document.getElementById("showBlades")?.checked;
+		if (showBlades) {
+			updateBladePositions(true);
 		}
 	} else {
 		printPreviewContainer.style.width = "0";
@@ -386,60 +464,42 @@ function updatePreview(
 		printPreview.style.width = "0";
 		printPreview.style.height = "0";
 	}
-
-	updateBladePositions();
-
-	const showBlades = document.getElementById("showBlades")?.checked;
-	if (showBlades) {
-		// Use setTimeout to ensure the DOM has updated with the new dimensions
-		setTimeout(updateBladePositions, 0);
-	}
 }
+
 function toggleOrientation() {
-	previewOrientation =
-		previewOrientation === "horizontal" ? "vertical" : "horizontal";
+	state.previewOrientation =
+		state.previewOrientation === "horizontal" ? "vertical" : "horizontal";
 
-	// Swap the offset values programmatically
-	const horizontalOffset = parseFloat(
-		document.getElementById("horizontalOffset").value,
-	);
-	const verticalOffset = parseFloat(
-		document.getElementById("verticalOffset").value,
-	);
+	// Swap offset values
+	const horizontalInput = document.getElementById("horizontalOffset");
+	const verticalInput = document.getElementById("verticalOffset");
+	const tempOffset = horizontalInput.value;
 
-	document.getElementById("horizontalOffset").value = verticalOffset;
-	document.getElementById("verticalOffset").value = horizontalOffset;
+	horizontalInput.value = verticalInput.value;
+	verticalInput.value = tempOffset;
 
 	calculateBorders();
-
-	const showBlades = document.getElementById("showBlades")?.checked;
-	if (showBlades) {
-		// Use setTimeout to ensure the DOM has updated with the new dimensions
-		setTimeout(updateBladePositions, 0);
-	}
 }
 
 function flipRatio() {
-	const paperWidth = document.getElementById("paperWidth").value;
-	document.getElementById("paperWidth").value =
-		document.getElementById("paperHeight").value;
-	document.getElementById("paperHeight").value = paperWidth;
+	// Swap paper dimensions
+	const paperWidthInput = document.getElementById("paperWidth");
+	const paperHeightInput = document.getElementById("paperHeight");
+	const tempWidth = paperWidthInput.value;
 
-	const horizontalOffset = document.getElementById("horizontalOffset").value;
-	document.getElementById("horizontalOffset").value =
-		document.getElementById("verticalOffset").value;
-	document.getElementById("verticalOffset").value = horizontalOffset;
+	paperWidthInput.value = paperHeightInput.value;
+	paperHeightInput.value = tempWidth;
+
+	// Swap offset values
+	const horizontalInput = document.getElementById("horizontalOffset");
+	const verticalInput = document.getElementById("verticalOffset");
+	const tempOffset = horizontalInput.value;
+
+	horizontalInput.value = verticalInput.value;
+	verticalInput.value = tempOffset;
 
 	toggleOrientation();
-	calculateBorders();
-
-	const showBlades = document.getElementById("showBlades")?.checked;
-	if (showBlades) {
-		// Use setTimeout to ensure the DOM has updated with the new dimensions
-		setTimeout(updateBladePositions, 0);
-	}
 }
-window.addEventListener("resize", calculateBorders);
 
 function toggleBlades() {
 	const showBlades = document.getElementById("showBlades").checked;
@@ -466,7 +526,8 @@ function toggleBlades() {
 		updateBladePositions();
 	}
 }
-function updateBladePositions() {
+
+function updateBladePositions(immediate = false) {
 	const showBlades = document.getElementById("showBlades")?.checked;
 	if (!showBlades) return;
 
@@ -491,35 +552,49 @@ function updateBladePositions() {
 	const topPos = rect.top - paperRect.top;
 	const bottomPos = topPos + printHeight;
 
+	const updateBlade = (blade, props) => {
+		Object.entries(props).forEach(([key, value]) => {
+			blade.style[key] = typeof value === "number" ? `${value}px` : value;
+		});
+	};
+
 	// Position the blades at the edges of the print with precision adjustments
-	// Add small positioning adjustments to fix the overlapping/gap issues
+	updateBlade(document.getElementById("blade-left"), {
+		left: leftPos - BLADE_THICKNESS - LEFT_BLADE_ADJUSTMENT,
+		top: 0,
+		height: paperHeight,
+		width: BLADE_THICKNESS,
+	});
 
-	const leftBlade = document.getElementById("blade-left");
-	// Move left blade 1px further left to avoid overlap
-	leftBlade.style.left =
-		leftPos - BLADE_THICKNESS - LEFT_BLADE_ADJUSTMENT + "px";
-	leftBlade.style.top = "0";
-	leftBlade.style.height = paperHeight + "px";
-	leftBlade.style.width = `${BLADE_THICKNESS}px`;
+	updateBlade(document.getElementById("blade-right"), {
+		left: rightPos - RIGHT_BLADE_ADJUSTMENT,
+		top: 0,
+		height: paperHeight,
+		width: BLADE_THICKNESS,
+	});
 
-	const rightBlade = document.getElementById("blade-right");
-	// Move right blade 1px to the left to close the gap
-	rightBlade.style.left = rightPos - RIGHT_BLADE_ADJUSTMENT + "px";
-	rightBlade.style.top = "0";
-	rightBlade.style.height = paperHeight + "px";
-	rightBlade.style.width = `${BLADE_THICKNESS}px`;
+	updateBlade(document.getElementById("blade-top"), {
+		left: 0,
+		top: topPos - BLADE_THICKNESS - TOP_BLADE_ADJUSTMENT,
+		width: paperWidth,
+		height: BLADE_THICKNESS,
+	});
 
-	const topBlade = document.getElementById("blade-top");
-	topBlade.style.left = "0";
-	// Move top blade 1px higher to avoid overlap
-	topBlade.style.top = topPos - BLADE_THICKNESS - TOP_BLADE_ADJUSTMENT + "px";
-	topBlade.style.width = paperWidth + "px";
-	topBlade.style.height = `${BLADE_THICKNESS}px`;
+	updateBlade(document.getElementById("blade-bottom"), {
+		left: 0,
+		top: bottomPos - BOTTOM_BLADE_ADJUSTMENT,
+		width: paperWidth,
+		height: BLADE_THICKNESS,
+	});
 
-	const bottomBlade = document.getElementById("blade-bottom");
-	topBlade.style.left = "0";
-	// Move bottom blade 1px up to close the gap
-	bottomBlade.style.top = bottomPos - BOTTOM_BLADE_ADJUSTMENT + "px";
-	bottomBlade.style.width = paperWidth + "px";
-	bottomBlade.style.height = `${BLADE_THICKNESS}px`;
+	// Force a reflow to ensure blade positions are updated
+	if (immediate) {
+		document.getElementById("blade-left").offsetHeight;
+		document.getElementById("blade-right").offsetHeight;
+		document.getElementById("blade-top").offsetHeight;
+		document.getElementById("blade-bottom").offsetHeight;
+	}
 }
+
+// Initialize when DOM is loaded
+document.addEventListener("DOMContentLoaded", initialize);
