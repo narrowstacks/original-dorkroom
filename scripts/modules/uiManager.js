@@ -12,7 +12,7 @@ const state = {
 	previewOrientation: "horizontal",
 	storedOffsets: { horizontal: 0, vertical: 0 },
 	offsetsInitialized: false,
-	aspectRatio: null,
+	aspectRatio: 0,
 	paperSize: null,
 	paperWidth: 0,
 	paperHeight: 0,
