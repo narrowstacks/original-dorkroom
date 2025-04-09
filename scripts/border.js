@@ -118,7 +118,7 @@ function toggleOffsets() {
 function getPaperDimensions(paperSize) {
 	const dimensions = {
 		"4x5": [5, 4],
-		"4x6": [6, 5],
+		"4x6": [6, 4],
 		"5x7": [7, 5],
 		"8x10": [10, 8],
 		"11x14": [14, 11],
